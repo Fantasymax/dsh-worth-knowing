@@ -36,7 +36,7 @@
       ]
     }
   },
-  "dependencies": {
+  "peerDependencies": {
     "@deepseek-ai/schemastery": "^3.19.0"
   }
 }
