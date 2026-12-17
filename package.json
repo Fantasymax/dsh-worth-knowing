@@ -18,6 +18,8 @@
     "cordis.patch.yml",
     "locale",
     "icon.svg",
+    "icon.png",
+    "docs/screenshots",
     "README.md",
     "LICENSE"
   ],

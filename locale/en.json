@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Worth Knowing",
-    "description": "A quiet side observer reads your conversation and, when something is worth knowing, shows a short dismissible note above the composer: an unexplained term, a hidden assumption, or a risk the assistant glossed over. It never speaks to or steers the main agent. A check runs every configured number of eligible turns (3 by default), following the current session model by default; tune the interval, model and other options on the plugin's detail page. Notes live in memory for this run only."
+    "description": "An independent observer that quietly reads completed root-session turns between you and the coding assistant. Only when the conversation gives concrete evidence of a risk or problem you may not have addressed yet, it shows a short dismissible note above the composer. Notes point to a specific consequence: a high-risk or destructive action without consent, a required check that was skipped, a claim that contradicts the actual result, drift from the request, an unverified guess stated as fact, or a tradeoff the assistant did not mention. It never joins the main agent's flow or sends messages; Bring to main session only fills the composer for you to edit. Checks run every 3 eligible turns by default using the session model; change the interval, model and other options in Observer settings on the plugin detail page. Notes live in memory for this run only."
   }
 }
