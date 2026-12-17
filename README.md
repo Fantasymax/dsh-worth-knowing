@@ -1,4 +1,4 @@
-# You Should Know（你可能想知道）
+# Worth Knowing（值得知道）
 
 一个给 DeepSeek Harness（DSH）使用的旁观者插件：在你和编码助手对话时，它会在旁边安静地看最近的进展；发现值得你知道、但可能被忽略的信息时，在输入框上方显示一张简短、可关闭的卡片。
 
@@ -51,22 +51,22 @@
 ## 安装
 
 ```bash
-git clone https://github.com/Fantasymax/you-should-know.git
-cd you-should-know
+git clone https://github.com/Fantasymax/dsh-worth-knowing.git
+cd dsh-worth-knowing
 npm install
 ```
 
 然后在 DSH Desktop 中：
 
-1. 打开 **插件** → **添加插件**，选择克隆下来的 `you-should-know` 目录（也可以通过插件管理器以本地目录安装）。
-2. 确认插件 **你可能想知道（You should know）** 已启用。
+1. 打开 **插件** → **添加插件**，选择克隆下来的 `dsh-worth-knowing` 目录（也可以通过插件管理器以本地目录安装）。
+2. 确认插件 **值得知道（Worth Knowing）** 已启用。
 3. 打开任意根会话，照常对话即可。
 
 运行时唯一的依赖是 `@deepseek-ai/schemastery`（配置文件结构校验）。
 
 ## 设置
 
-打开 DSH 的 **插件** → **你可能想知道（You should know）**，在详情页的 **旁观者设置 / Observer settings** 表单中修改，点击保存后后续检查立即使用新值。
+打开 DSH 的 **插件** → **值得知道（Worth Knowing）**，在详情页的 **旁观者设置 / Observer settings** 表单中修改，点击保存后后续检查立即使用新值。
 
 | 设置 | 默认值 | 说明 |
 |---|---:|---|
@@ -93,4 +93,4 @@ npm install
 
 ## 许可
 
-仓库暂未附带开源许可证；如需使用、修改或分发，请先联系仓库维护者。
+本项目采用 [MIT License](LICENSE) 开源，版权归 Fantasymax 所有（2026）。

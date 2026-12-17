@@ -1,7 +1,7 @@
 {
-  "name": "@local/you-should-know",
+  "name": "dsh-worth-knowing",
   "version": "0.1.0",
-  "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Quiet side observer that adds a short note above the DSH composer when something is worth knowing.",
   "exports": {
@@ -18,7 +18,8 @@
     "cordis.patch.yml",
     "locale",
     "icon.svg",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "dsh": "^0.3.0-rc.3"

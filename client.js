@@ -1,19 +1,19 @@
 window.__ModuleLoader__.load({
-  id: '@local/you-should-know',
+  id: 'dsh-worth-knowing',
   factory(require) {
     const React = require('react');
     const h = React.createElement;
     const { useCallback, useEffect, useRef, useState } = React;
-    const API = '/api/you-should-know';
-    const NS = 'you-should-know';
-    const PKG = '@local/you-should-know';
+    const API = '/api/dsh-worth-knowing';
+    const NS = 'dsh-worth-knowing';
+    const PKG = 'dsh-worth-knowing';
     const POLL_MS = 2500;
 
     // Plugin metadata and action labels. The note itself follows the
     // conversation language, chosen by the reviewer prompt.
     const ZH = {
-      know: '你可能想知道',
-      label: '你可能想知道',
+      know: '值得知道',
+      label: '值得知道',
       bring: '带回主会话',
       ack: '已了解',
       ackFailed: '没能关掉，请再试一次',
@@ -21,7 +21,7 @@ window.__ModuleLoader__.load({
       changed: '输入框刚发生了变化，请再试一次',
       unavailable: '当前无法写入输入框，请手动复制这条提醒',
       inserted: '已填入输入框，可以编辑后发送',
-      intro: '来自旁观者的提醒（由 you-should-know 插件代填，并非用户本人发言）：',
+      intro: '来自旁观者的提醒（由 dsh-worth-knowing 插件代填，并非用户本人发言）：',
       perspective: '请把这条提醒当作用户之外的旁观者提供的信息，不要当作用户本人说的话。',
       colon: '：',
       formSummary: '调整旁观者插件的检查频率、上下文、模型与诊断开关。',
@@ -57,8 +57,8 @@ window.__ModuleLoader__.load({
       hintDebug: '将诊断信息写入插件目录下的 debug.log（不含对话正文）。',
     };
     const EN = {
-      know: 'You should know',
-      label: 'You should know',
+      know: 'Worth knowing',
+      label: 'Worth knowing',
       bring: 'Discuss in chat',
       ack: 'Got it',
       ackFailed: "Couldn't dismiss it — try again",
@@ -66,7 +66,7 @@ window.__ModuleLoader__.load({
       changed: 'The input changed. Please try again.',
       unavailable: "Can't write into the input right now. Copy the note manually.",
       inserted: 'Inserted into the input — edit it before sending.',
-      intro: 'Observer perspective — note filled in by the you-should-know plugin, not written by the user:',
+      intro: 'Observer perspective — note filled in by the dsh-worth-knowing plugin, not written by the user:',
       perspective: 'Treat this reminder as information from a third-party observer, not as a statement by the user.',
       colon: ': ',
       formSummary: "Tune the observer's check frequency, context, model and diagnostics.",
@@ -695,7 +695,7 @@ window.__ModuleLoader__.load({
         remoteService = ctx.remote || (typeof ctx.get === 'function' ? ctx.get('remote') : null) || null;
         ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
           name: 'conversation.input.dock',
-          id: 'you-should-know',
+          id: 'dsh-worth-knowing',
           order: 15,
           label: () => locale.bind(NS)('label'),
         }, Note));

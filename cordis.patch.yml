@@ -1,6 +1,6 @@
 - insert:
-    - id: you-should-know
-      name: '@local/you-should-know'
+    - id: dsh-worth-knowing
+      name: dsh-worth-knowing
       config:
         checkEvery: 3
         maxChars: 8000

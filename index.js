@@ -1,4 +1,4 @@
-// Host half of @local/you-should-know.
+// Host half of dsh-worth-knowing.
 // Watches a root session's completed turns (text + tool calls/results, never
 // private reasoning), asks a bounded independent observer for at most ONE note,
 // and exposes it over an exact fetch route.
@@ -403,7 +403,7 @@ export function apply(ctx, rawConfig = {}) {
             }],
             maxTokens,
             temperature: 0,
-            purpose: 'you-should-know',
+            purpose: 'dsh-worth-knowing',
             signal: controller.signal,
           };
           for await (const chunk of ctx.llm.stream(options)) {
@@ -623,7 +623,7 @@ export function apply(ctx, rawConfig = {}) {
   const reply = (payload, status = 200) => Response.json(payload, { status, headers: noStore });
 
   ctx.effect(() => ctx.connection.fetch.register({
-    path: '/api/you-should-know',
+    path: '/api/dsh-worth-knowing',
     methods: ['POST'],
     requestBody: 'buffered',
     async fetch(request) {
