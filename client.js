@@ -249,9 +249,13 @@ window.__ModuleLoader__.load({
     const modelLabel = (model) => (model.name === model.id ? model.id : `${model.name} (${model.id})`);
 
     async function fetchModelCatalog() {
-      const face = remoteService && remoteService.models;
-      if (!face || typeof face.catalog !== 'function') throw new Error('model catalog unavailable');
-      const result = await face.catalog();
+      // DSH 0.2.3-alpha.3 moved the catalog from remote.session.modelCatalog()
+      // to remote.models.catalog(). Keep both so one bundle spans 0.2 and 0.3.
+      const service = remoteService;
+      const modern = service && service.models && typeof service.models.catalog === 'function' ? service.models : null;
+      const legacy = service && service.session && typeof service.session.modelCatalog === 'function' ? service.session : null;
+      if (!modern && !legacy) throw new Error('model catalog unavailable');
+      const result = modern ? await modern.catalog() : await legacy.modelCatalog();
       if (!result || result.ok !== true) {
         const message = result && result.error && typeof result.error.message === 'string' ? result.error.message : 'model catalog unavailable';
         throw new Error(message);
@@ -688,11 +692,20 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.models'],
+      inject: ['slots', 'locale', 'remote'],
       apply(ctx) {
         locale = ctx.locale;
         ctx.effect(() => ctx.locale.register(NS, { zh: ZH, en: EN }));
         remoteService = ctx.remote || (typeof ctx.get === 'function' ? ctx.get('remote') : null) || null;
+        const bindRemote = () => {
+          try {
+            const current = typeof ctx.get === 'function' ? ctx.get('remote') : null;
+            if (current) remoteService = current;
+          } catch { /* optional namespace not ready yet */ }
+        };
+        // Optional namespaces: remote.models exists on newer DSH, remote.session on 0.2.x.
+        ctx.inject(['remote.models'], bindRemote);
+        ctx.inject(['remote.session'], bindRemote);
         ctx.slots.inject('conversation.input.dock', () => ctx.slots.register({
           name: 'conversation.input.dock',
           id: 'dsh-worth-knowing',
