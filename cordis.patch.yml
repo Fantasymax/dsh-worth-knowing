@@ -1,0 +1,11 @@
+- insert:
+    - id: you-should-know
+      name: '@local/you-should-know'
+      config:
+        checkEvery: 3
+        maxChars: 8000
+        maxTokens: 1536
+        requestTimeoutMs: 60000
+        provider: ''
+        model: ''
+        debug: false
