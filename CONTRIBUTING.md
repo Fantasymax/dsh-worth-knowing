@@ -22,7 +22,7 @@ Worth Knowing 是一个安静、低打扰的旁观者插件：
 
 - 一个 PR 只做一件事；行为修改、重构和纯格式调整尽量分开。
 - 只提交运行所需源码、配置、用户文档或经审核的示例截图。临时脚本、调试日志、`.env` 和密钥不要带进 PR。
-- 用户可见的行为、设置或安装方式发生变化时，同步更新 [README.md](README.md)、[README.zh-CN.md](README.zh-CN.md) 和对应的语言文件。
+- 用户可见的行为、设置或安装方式发生变化时，同步更新 [README.md](README.md)、[README.zh-CN.md](README.zh-CN.md) 和对应的语言文件；界面截图按语言存于 `docs/screenshots/en/` 和 `docs/screenshots/zh-CN/`。
 - 保持现有 DSH 兼容范围；如需要提高最低版本，请在 PR 中说明原因。
 - 在 PR 中写清你实际做过的验证。公开仓库不提供内部测试套件，至少可运行：
 

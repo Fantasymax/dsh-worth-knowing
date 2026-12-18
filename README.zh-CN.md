@@ -12,15 +12,15 @@
 
 输入框上方的卡片提醒：
 
-![输入框上方的卡片提醒](docs/screenshots/card.png)
+![输入框上方的卡片提醒](docs/screenshots/zh-CN/card.png)
 
 点击 **带回主会话** 后，提醒会填入输入框供编辑，不会自动发送：
 
-![带回主会话后填入输入框](docs/screenshots/follow-up.png)
+![带回主会话后填入输入框](docs/screenshots/zh-CN/follow-up.png)
 
 插件详情页中的 **旁观者设置** 表单：
 
-![旁观者设置表单](docs/screenshots/settings.png)
+![旁观者设置表单](docs/screenshots/zh-CN/settings.png)
 
 ## 它解决什么问题
 

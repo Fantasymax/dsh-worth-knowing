@@ -12,15 +12,15 @@ The screenshots use the example model (Sample Model) and a fictional order-retry
 
 A note above the composer:
 
-![A note above the composer](docs/screenshots/card.png)
+![A note above the composer](docs/screenshots/en/card.png)
 
 After you select **Discuss in chat**, the note is inserted into the composer for editing; it is not sent automatically:
 
-![Note inserted into the composer after Discuss in chat](docs/screenshots/follow-up.png)
+![Note inserted into the composer after Discuss in chat](docs/screenshots/en/follow-up.png)
 
 The **Observer settings** form on the plugin detail page:
 
-![Observer settings form](docs/screenshots/settings.png)
+![Observer settings form](docs/screenshots/en/settings.png)
 
 ## What it catches
 
