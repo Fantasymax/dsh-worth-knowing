@@ -8,10 +8,6 @@ debug.log
 .env.*
 .npmrc
 
-# Local development and evaluation files (not part of the published plugin)
-test.mjs
-eval/
-
 # OS and editor files
 .DS_Store
 Thumbs.db
