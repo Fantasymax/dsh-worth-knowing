@@ -1,70 +1,72 @@
-# Worth Knowing（值得知道）
+English | [中文](README.zh-CN.md)
 
-一个给 DeepSeek Harness（DSH）使用的旁观者插件：在你和编码助手对话时，它会在旁边安静地看最近的进展；发现值得你知道、但可能被忽略的信息时，在输入框上方显示一张简短、可关闭的卡片。
+# Worth Knowing
 
-它不参与主 Agent 的工作：不会向主 Agent 注入内容，不会注册工具，也不会替你发送消息或执行操作。
+A quiet side-observer plugin for DeepSeek Harness (DSH): while you work with your coding assistant, it watches recent progress from the sidelines. When it spots something worth knowing that might otherwise be missed, it shows a short, dismissible note above the composer.
 
-## 截图
+It stays out of the main agent's way: it does not inject content into the main agent, register tools, or send messages or perform actions on your behalf.
 
-截图使用示例模型（Sample Model）和虚构的订单重试对话。
+## Screenshots
 
-输入框上方的卡片提醒：
+The screenshots use the example model (Sample Model) and a fictional order-retry conversation.
 
-![输入框上方的卡片提醒](docs/screenshots/card.png)
+A note above the composer:
 
-点击 **带回主会话** 后，提醒会填入输入框供编辑，不会自动发送：
+![A note above the composer](docs/screenshots/card.png)
 
-![带回主会话后填入输入框](docs/screenshots/follow-up.png)
+After you select **Discuss in chat**, the note is inserted into the composer for editing; it is not sent automatically:
 
-插件详情页中的 **旁观者设置** 表单：
+![Note inserted into the composer after Discuss in chat](docs/screenshots/follow-up.png)
 
-![旁观者设置表单](docs/screenshots/settings.png)
+The **Observer settings** form on the plugin detail page:
 
-## 它解决什么问题
+![Observer settings form](docs/screenshots/settings.png)
 
-和编码助手协作时，有些问题不会让代码立刻报错，却值得停下来确认：
+## What it catches
 
-- 助手说“已完成”或“已验证”，但明确要求的检查没做，或结果与说法不一致；
-- 没有经过你同意的高风险操作、破坏性操作，或者工作偏离了原始需求；
-- 代码或方案里有一个具体后果、风险或取舍，助手没有提到；
-- 助手把未经验证的推测说成了事实，而当前对话里其实没有证据。
+Some issues will not break code immediately while you work with a coding assistant, yet they deserve a pause:
 
-助手通常不会主动指出自己的这些盲点。这个插件用一次额外的独立模型调用扮演“第二双眼睛”，只在有具体依据时提醒你，把一整段技术分析压缩成一条可以扫一眼的短提醒。
+- The assistant says "done" or "verified", but a required check was skipped or the result does not match the claim.
+- A high-risk or destructive action happened without your consent, or the work drifted from the original request.
+- The code or plan has a specific consequence, risk, or tradeoff the assistant did not mention.
+- An unverified guess is stated as fact when the current conversation has no evidence to back it up.
 
-## 使用体验
+Assistants often do not call out their own blind spots. This plugin uses one extra independent model call as a second pair of eyes. It speaks up only when there is concrete evidence, condensing a full technical analysis into a short note you can scan at a glance.
 
-- 提醒显示在输入框上方，一次只显示一条，可随时关闭。
-- 点击 **已了解** 关闭提醒；点击 **带回主会话** 会把提醒作为引用内容填进输入框，方便你继续追问。它不会自动发送，输入框里已有草稿或附件时也不会覆盖。
-- 提醒使用你最近一条真实消息的语言，而不是界面语言。
-- 观察范围只包括当前根会话中已完成的回合：用户消息、助手回复文本、工具调用和工具结果；不读取助手的私有推理，也不观察子 Agent 会话。
-- 同一会话里重复的提醒会被去重；旧提醒尚未关闭时不会继续堆叠新提醒。
+## How it works
 
-## 优点
+- Notes appear above the composer, one at a time, and can be dismissed at any time.
+- Select **Got it** to dismiss a note. Select **Discuss in chat** to insert the note into the composer as quoted content for a follow-up. It is never sent automatically, and it will not overwrite an existing draft or attachments.
+- Notes use the language of your most recent real message, not the interface language.
+- The observer only sees completed turns in the current root session: user messages, assistant reply text, tool calls, and tool results. It does not read the assistant's private reasoning or observe subagent sessions.
+- Duplicate notes in the same session are deduplicated, and new notes do not pile up while an earlier one is still open.
 
-- **低打扰**：默认只在有空时说话，没有值得提醒的内容就保持沉默。
-- **独立旁路**：不打断主 Agent，不改写回复，不向主对话注入任何内容。
-- **更懂上下文**：能同时看到对话文本、工具调用、退出码、输出和 diff，而不只是最后一段回复。
-- **行动友好**：提醒可以直接带回主对话，且不会替你自动发送。
-- **成本可调**：默认跟随当前会话模型；也可以在设置里换成更便宜或更快的模型，并调整检查频率、上下文长度、输出上限和超时。
-- **开箱可调**：在 DSH 插件详情页的设置表单里修改，保存后立即生效，不需要重载插件。
-- **隐私边界清楚**：不收集遥测，不保存对话或提醒到磁盘，不读取或管理 API Key。
+## Strengths
 
-## 缺点与限制
+- **Low interruption**: by default it speaks only when it has something to say, and stays silent when there is nothing worth flagging.
+- **Independent and out-of-band**: it does not interrupt the main agent, rewrite replies, or inject anything into the main conversation.
+- **Better context**: it sees conversation text, tool calls, exit codes, outputs, and diffs at once, not just the final reply.
+- **Actionable**: notes can be taken back into the main conversation with one click, and nothing is sent on your behalf.
+- **Adjustable cost**: by default it follows the current session model; you can switch to a cheaper or faster model in settings and tune the check interval, context length, output budget, and timeout.
+- **Configurable out of the box**: edit settings in the form on the DSH plugin detail page. Saved changes take effect immediately without reloading the plugin.
+- **Clear privacy boundary**: no telemetry, no conversation or notes saved to disk, and no access to or management of API keys.
 
-- **会产生额外费用**：每次检查都是一次独立的模型调用，消耗 token 并增加少量延迟。默认每 3 个合格回合检查一次，首个合格回合会检查。调大 `checkEvery` 是最直接的省钱方式。
-- **提醒来自模型判断**：它可能误报，也可能漏报；它是提醒工具，不是正确性保证。重要决定仍需要自己核对。
-- **不持久化状态**：去重记录、已读状态和当前提醒都只在本次运行的插件内存里；重启、恢复或分叉后可能再次看到提醒。
-- **只看已完成的根会话回合**：不会在工具执行过程中拦截错误，也不监控子 Agent 会话。
-- **一次只能带回一条**：输入框已有文字或附件时，“带回主会话”会被拒绝，需要先清空输入框。
-- **没有历史记录**：关闭当前提醒后不提供历史列表、搜索或跨会话汇总。
-- **依赖 DSH 预览版接口**：当前要求 DSH `^0.3.0-rc.3`；DSH 升级后可能需要适配。
+## Tradeoffs and limitations
 
-## 环境要求
+- **Extra cost**: every check is a separate model call, consuming tokens and adding a little latency. By default it checks every 3 eligible turns, with the first eligible turn always checked. Raising `checkEvery` is the simplest way to save tokens.
+- **Notes depend on model judgment**: it can produce false positives and miss real issues. It is a reminder tool, not a correctness guarantee. Verify important decisions yourself.
+- **No persisted state**: deduplication, acknowledged state, and the current note live only in the plugin's memory for this run. Notes may reappear after a restart, restore, or fork.
+- **Completed root-session turns only**: it does not intercept errors during tool execution and does not watch subagent sessions.
+- **One note at a time**: if the composer already contains text or attachments, **Discuss in chat** is refused until you clear the input.
+- **No history**: after dismissing the current note, there is no history list, search, or cross-session digest.
+- **Depends on preview DSH APIs**: currently requires DSH `^0.3.0-rc.3`; future DSH upgrades may require adaptation.
+
+## Requirements
 
 - DeepSeek Harness `^0.3.0-rc.3`
-- 安装依赖时需要 npm 或 pnpm
+- npm or pnpm to install dependencies
 
-## 安装
+## Installation
 
 ```bash
 git clone https://github.com/Fantasymax/dsh-worth-knowing.git
@@ -72,41 +74,41 @@ cd dsh-worth-knowing
 npm install
 ```
 
-然后在 DSH Desktop 中：
+Then in DSH Desktop:
 
-1. 打开 **插件** → **添加插件**，选择克隆下来的 `dsh-worth-knowing` 目录（也可以通过插件管理器以本地目录安装）。
-2. 确认插件 **值得知道（Worth Knowing）** 已启用。
-3. 打开任意根会话，照常对话即可。
+1. Open **Plugins** → **Add plugin** and select the cloned `dsh-worth-knowing` directory. You can also install it from the plugin manager as a local directory.
+2. Make sure the **Worth Knowing** plugin is enabled.
+3. Open any root session and chat as usual.
 
-运行时唯一的依赖是 `@deepseek-ai/schemastery`（配置文件结构校验）。
+The only runtime dependency is `@deepseek-ai/schemastery` (configuration schema validation).
 
-## 设置
+## Settings
 
-打开 DSH 的 **插件** → **值得知道（Worth Knowing）**，在详情页的 **旁观者设置 / Observer settings** 表单中修改，点击保存后后续检查立即使用新值。
+Open **Plugins** → **Worth Knowing** in DSH, then edit the **Observer settings** form on the detail page. Select **Save** and subsequent checks use the new values immediately.
 
-| 设置 | 默认值 | 说明 |
+| Setting | Default | Description |
 |---|---:|---|
-| 检查间隔（`checkEvery`） | `3` | 每多少个合格回合检查一次，范围 1–100。首个合格回合总会检查；调大更省 token。合格回合指至少有一次工具调用/结果，或有实质助手回复（不少于 40 个字符）的回合。 |
-| 上下文字符预算（`maxChars`） | `8000` | 每次检查送给观察员的最近对话摘录上限，范围 1000–100000。长日志或大 diff 任务可调大。 |
-| 输出上限（`maxTokens`） | `1536` | 观察员输出的 token 上限，范围 128–16384。推理模型建议不低于约 1024。 |
-| 请求超时（`requestTimeoutMs`） | `60000` | 单次检查的超时毫秒数，范围 1000–600000。模型较慢时可调大。 |
-| 模型（`provider` / `model`） | 自动 | 一个按提供方分组的模型下拉框。选择具体模型会同时设置提供方和模型；选择 **自动（跟随主会话）** 则清空覆盖，跟随当前会话使用的模型。 |
-| 诊断日志（`debug`） | `false` | 开启后在插件目录写入 `debug.log`，便于排查问题。日常使用建议保持关闭。 |
+| Check interval (`checkEvery`) | `3` | Check once every N eligible turns, range 1–100. The first eligible turn is always checked; raise this to save tokens. An eligible turn has at least one tool call/result or a substantive assistant reply (at least 40 characters). |
+| Transcript budget (`maxChars`) | `8000` | Maximum number of characters from the recent transcript sent to the observer per check, range 1000–100000. Raise it for long logs or large diffs. |
+| Output budget (`maxTokens`) | `1536` | Token budget for the observer's reply, range 128–16384. Reasoning models should have at least about 1024. |
+| Request timeout (`requestTimeoutMs`) | `60000` | Timeout in milliseconds for one check, range 1000–600000. Raise it for slower models. |
+| Model (`provider` / `model`) | Auto | A model dropdown grouped by provider. Choosing a specific model sets both its provider and model. Choosing **Auto (follow the main session)** clears the override and follows the model used by the current session. |
+| Debug logging (`debug`) | `false` | When enabled, writes `debug.log` to the plugin directory for troubleshooting. Leave it off for normal use. |
 
-说明：
+Notes:
 
-- 检查频率由 `checkEvery` 控制。
-- 表单中的 **恢复默认** 只会把草稿恢复为内置默认值，点击 **保存** 后才会写入配置。
-- 鼠标悬停在设置项上时，表单下方会显示该字段的说明。
+- Check frequency is controlled by `checkEvery`.
+- **Restore defaults** only resets the draft to the built-in defaults; the values are written to the configuration only after you select **Save**.
+- Hovering over a setting shows that field's description below the form.
 
-## 隐私与数据
+## Privacy and data
 
-- 检查发生时，插件会把最近一段对话摘录通过 DSH 的模型调用能力发送给 **当前会话使用的模型提供方**，或你在设置里选择的模型提供方，用来生成提醒。摘录可能包含用户消息、助手回复、工具调用与工具结果（不包含助手的私有推理）；发送长度受 `maxChars` 限制。
-- 插件本身没有额外的服务器、账号或遥测，不会收集或上传你在 DSH 之外的数据。
-- 提醒内容、对话摘录和去重状态只保存在内存中，不会写入磁盘。
-- `debug=true` 时会在插件目录写入 `debug.log`。日志包含会话 ID、模型与提供方、token 用量、长度等诊断信息，以及可能包含本地路径的错误堆栈，但不主动写入提醒正文或对话摘录。分享日志前请自行检查；关闭调试后可以删除该文件。
-- API Key 和模型提供方凭证由 DSH 管理，本插件不读取、不保存、不传输它们。
+- When a check runs, the plugin sends a recent transcript excerpt via DSH's model invocation capability to the model provider of the current session, or to the provider of the model you selected in settings, to generate the note. The excerpt can include user messages, assistant replies, tool calls, and tool results (not the assistant's private reasoning); its length is bounded by `maxChars`.
+- The plugin has no additional server, account, or telemetry. It does not collect or upload data about you outside DSH.
+- Note content, transcript excerpts, and deduplication state are kept only in memory and are not written to disk.
+- With `debug=true`, `debug.log` is written to the plugin directory. The log includes diagnostic fields such as session ID, model and provider, token usage, and lengths, plus error stacks that may contain local paths. It does not intentionally write note bodies or transcript excerpts. Review the log before sharing it; you can delete the file after turning debugging off.
+- API keys and model-provider credentials are managed by DSH. This plugin does not read, store, or transmit them.
 
-## 许可
+## License
 
-本项目采用 [MIT License](LICENSE) 开源，版权归 Fantasymax 所有（2026）。
+This project is open source under the [MIT License](LICENSE). Copyright (c) 2026 Fantasymax.
