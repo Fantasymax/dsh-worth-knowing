@@ -1,0 +1,68 @@
+name: Bug 报告
+description: 报告 Worth Knowing 插件的问题
+title: "[Bug] "
+labels:
+  - bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **不要粘贴 API Key、真实对话，或未经脱敏的完整日志。** 日志可能包含本地路径等信息，分享前请先检查。
+  - type: input
+    id: dsh-version
+    attributes:
+      label: DSH 版本
+      description: 例如 0.3.0-rc.4
+      placeholder: 0.3.0-rc.4
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: 操作系统
+      placeholder: Windows 11 / macOS 15 / Ubuntu 24.04
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题描述
+      description: 发生了什么？你当时在做什么？
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: 复现步骤
+      placeholder: |
+        1. 安装并启用插件
+        2. 打开一个会话
+        3. ...
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: 实际结果
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: 期望结果
+    validations:
+      required: false
+  - type: textarea
+    id: logs
+    attributes:
+      label: 诊断日志（可选）
+      description: 如开启过 debug=true，可附上相关片段。请先删除本地路径、会话 ID、密钥等敏感信息。
+    validations:
+      required: false
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: 提交前确认
+      options:
+        - label: 我已搜索现有 issue，没有找到重复报告。
+          required: true
