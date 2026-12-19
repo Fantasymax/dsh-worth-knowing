@@ -48,6 +48,7 @@ Assistants often do not call out their own blind spots. This plugin uses one ext
 - **Better context**: it sees conversation text, tool calls, exit codes, outputs, and diffs at once, not just the final reply.
 - **Actionable**: notes can be taken back into the main conversation with one click, and nothing is sent on your behalf.
 - **Adjustable cost**: by default it follows the current session model; you can switch to a cheaper or faster model in settings and tune the check interval, context length, output budget, and timeout.
+- **Tunable note sensitivity**: keep the balanced default, choose **Low** to hear only clear, serious findings, or choose **High** to surface concrete potential risks, gaps, and tradeoffs more readily. All three levels still require evidence from the conversation and stay silent when there is nothing worth flagging.
 - **Configurable out of the box**: edit settings in the form on the DSH plugin detail page. Saved changes take effect immediately without reloading the plugin.
 - **Clear privacy boundary**: no telemetry, no conversation or notes saved to disk, and no access to or management of API keys.
 
@@ -93,6 +94,7 @@ Open **Plugins** → **Worth Knowing** in DSH, then edit the **Observer settings
 | Output budget (`maxTokens`) | `1536` | Token budget for the observer's reply, range 128–16384. Reasoning models should have at least about 1024. |
 | Request timeout (`requestTimeoutMs`) | `60000` | Timeout in milliseconds for one check, range 1000–600000. Raise it for slower models. |
 | Model (`provider` / `model`) | Auto | A model dropdown grouped by provider. Choosing a specific model sets both its provider and model. Choosing **Auto (follow the main session)** clears the override and follows the model used by the current session. |
+| Note sensitivity (`sensitivity`) | `medium` | How readily the observer raises a note: `low` (quieter) reports only clear, serious findings; `medium` keeps the balanced default behavior; `high` (more proactive) also reports concrete plausible risks, gaps, or tradeoffs supported by the excerpt, while still naming uncertainty and avoiding invented facts, generic cautions, or style comments. |
 | Debug logging (`debug`) | `false` | When enabled, writes `debug.log` to the plugin directory for troubleshooting. Leave it off for normal use. |
 
 Notes:

@@ -5,13 +5,14 @@
 
 import { appendFileSync } from 'node:fs';
 import z from '@deepseek-ai/schemastery';
-import { buildObserverPrompt } from './prompt.mjs';
+import { buildObserverPrompt, normalizeSensitivity } from './prompt.mjs';
 
 export const DEFAULTS = {
   checkEvery: 3,               // completed turns between observer calls (first eligible turn is always checked)
   maxChars: 8000,              // maximum characters of transcript sent to the observer
   maxTokens: 1536,             // observer output budget; enough for reasoning models to finish JSON
   requestTimeoutMs: 60000,
+  sensitivity: 'medium',       // low = quieter, medium = original prompt, high = more proactive
   provider: '',
   model: '',
   debug: false,
@@ -24,6 +25,7 @@ export const Config = z.object({
   maxChars: z.number().min(1000).max(100000).step(100).default(DEFAULTS.maxChars).volatile(),
   maxTokens: z.number().min(128).max(16384).step(64).default(DEFAULTS.maxTokens).volatile(),
   requestTimeoutMs: z.number().min(1000).max(600000).step(1000).default(DEFAULTS.requestTimeoutMs).volatile(),
+  sensitivity: z.string().max(16).default(DEFAULTS.sensitivity).volatile(),
   provider: z.string().max(200).default(DEFAULTS.provider).volatile(),
   model: z.string().max(200).default(DEFAULTS.model).volatile(),
   debug: z.boolean().default(DEFAULTS.debug).volatile(),
@@ -241,8 +243,8 @@ export function isAutomatedUserNotice(message) {
   return /^(?:Continue task tree "|User removed task tree "|Reference attachments for the goal objective\.)/.test(text);
 }
 
-export function buildSystemPrompt(language = '', hasHumanMessage = true) {
-  return buildObserverPrompt(language, hasHumanMessage);
+export function buildSystemPrompt(language = '', hasHumanMessage = true, sensitivity = 'medium') {
+  return buildObserverPrompt(language, hasHumanMessage, sensitivity);
 }
 
 export function buildUserPrompt(excerpt) {
@@ -263,6 +265,7 @@ export function apply(ctx, rawConfig = {}) {
   };
   const readInt = (key, min) => int(readRaw(key), DEFAULTS[key], min);
   const readText = (key) => (typeof readRaw(key) === 'string' ? readRaw(key).trim() : '');
+  const readSensitivity = () => normalizeSensitivity(readRaw('sensitivity'));
   const readDebug = () => readRaw('debug') === true;
   const sessions = new Map();
   const controllers = new Set();
@@ -271,7 +274,7 @@ export function apply(ctx, rawConfig = {}) {
     if (!readDebug()) return;
     try { appendFileSync(new URL('./debug.log', import.meta.url), `${new Date().toISOString()} ${line}\n`); } catch { /* diagnostics must never disturb the plugin */ }
   };
-  debugLog(`apply checkEvery=${readInt('checkEvery', 1)} maxChars=${readInt('maxChars', 1000)} maxTokens=${readInt('maxTokens', 128)} provider=${readText('provider') || '(session)'} model=${readText('model') || '(session)'}`);
+  debugLog(`apply checkEvery=${readInt('checkEvery', 1)} maxChars=${readInt('maxChars', 1000)} maxTokens=${readInt('maxTokens', 128)} sensitivity=${readSensitivity()} provider=${readText('provider') || '(session)'} model=${readText('model') || '(session)'}`);
 
   const get = (id) => {
     let s = sessions.get(id);
@@ -373,10 +376,11 @@ export function apply(ctx, rawConfig = {}) {
     const model = activeModel?.model;
     const maxTokens = readInt('maxTokens', 128);
     const requestTimeoutMs = readInt('requestTimeoutMs', 1000);
+    const sensitivity = readSensitivity();
     const excerpt = buildExcerpt(s.transcript);
     const lang = s.lang || detectLanguage(excerpt) || 'en';
     if (!provider || !model || !excerpt) { s.busy = false; return; }
-    debugLog(`check start session=${sessionId} provider=${provider} model=${model} lang=${lang} excerptLen=${excerpt.length} turn=${turn}`);
+    debugLog(`check start session=${sessionId} provider=${provider} model=${model} lang=${lang} sensitivity=${sensitivity} excerptLen=${excerpt.length} turn=${turn}`);
     try {
       const maxAttempts = 2; // at most one bounded retry for a failed or malformed observer reply
       for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
@@ -396,7 +400,7 @@ export function apply(ctx, rawConfig = {}) {
           const options = {
             provider,
             model,
-            system: buildSystemPrompt(lang, s.hasHuman),
+            system: buildSystemPrompt(lang, s.hasHuman, sensitivity),
             messages: [{
               role: 'user',
               content: [{ type: 'text', text: buildUserPrompt(excerpt) }],

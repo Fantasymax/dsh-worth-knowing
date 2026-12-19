@@ -24,9 +24,9 @@ window.__ModuleLoader__.load({
       intro: '来自旁观者的提醒（由 dsh-worth-knowing 插件代填，并非用户本人发言）：',
       perspective: '请把这条提醒当作用户之外的旁观者提供的信息，不要当作用户本人说的话。',
       colon: '：',
-      formSummary: '调整旁观者插件的检查频率、上下文、模型与诊断开关。',
+      formSummary: '调整旁观者插件的检查频率、上下文、模型、提醒倾向与诊断开关。',
       formTitle: '旁观者设置',
-      formDesc: '调整检查频率、上下文、模型与诊断。保存后立即生效，无需重载插件。',
+      formDesc: '调整检查频率、上下文、模型、提醒倾向与诊断。保存后立即生效，无需重载插件。',
       save: '保存',
       saving: '保存中…',
       saved: '已保存，立即生效',
@@ -43,6 +43,7 @@ window.__ModuleLoader__.load({
       modelsEmpty: '当前模型目录为空；留空将跟随主会话。',
       modelsFailures: '部分提供方未加载：',
       invalidNumber: '请输入有效整数',
+      invalidChoice: '请选择一个有效选项',
       fieldCheckEvery: '检查间隔（回合）',
       hintCheckEvery: '每隔多少个合格回合检查一次；首次合格回合总会检查。数字越大越省 token。',
       fieldMaxChars: '上下文预算（字符）',
@@ -53,6 +54,11 @@ window.__ModuleLoader__.load({
       hintRequestTimeoutMs: '单次旁观者调用的超时时间。',
       fieldModel: '模型',
       hintModel: '按提供方分组，选择具体模型会同时设置提供方；选择“自动”跟随主会话。',
+      fieldSensitivity: '提醒倾向',
+      hintSensitivity: '控制旁观者多愿意发出提醒：克制只报明确且严重的问题，平衡保持默认，积极更愿意提醒有具体依据的潜在风险。',
+      sensitivityLow: '克制（更少提醒）',
+      sensitivityMedium: '平衡（默认）',
+      sensitivityHigh: '积极（更多提醒）',
       fieldDebug: '诊断日志',
       hintDebug: '将诊断信息写入插件目录下的 debug.log（不含对话正文）。',
     };
@@ -69,9 +75,9 @@ window.__ModuleLoader__.load({
       intro: 'Observer perspective — note filled in by the dsh-worth-knowing plugin, not written by the user:',
       perspective: 'Treat this reminder as information from a third-party observer, not as a statement by the user.',
       colon: ': ',
-      formSummary: "Tune the observer's check frequency, context, model and diagnostics.",
+      formSummary: "Tune the observer's check frequency, context, model, note sensitivity and diagnostics.",
       formTitle: 'Observer settings',
-      formDesc: 'Tune check frequency, context, model and diagnostics. Changes apply immediately, no reload needed.',
+      formDesc: 'Tune check frequency, context, model, note sensitivity and diagnostics. Changes apply immediately, no reload needed.',
       save: 'Save',
       saving: 'Saving…',
       saved: 'Saved — active now',
@@ -88,6 +94,7 @@ window.__ModuleLoader__.load({
       modelsEmpty: 'The model catalog is empty; leave this to follow the main session.',
       modelsFailures: 'Some providers failed to load: ',
       invalidNumber: 'Enter a valid whole number',
+      invalidChoice: 'Choose one of the available options',
       fieldCheckEvery: 'Check interval (turns)',
       hintCheckEvery: 'Completed eligible turns between observer checks; the first eligible turn is always checked. Higher saves tokens.',
       fieldMaxChars: 'Transcript budget (chars)',
@@ -98,6 +105,11 @@ window.__ModuleLoader__.load({
       hintRequestTimeoutMs: 'Timeout for one observer request.',
       fieldModel: 'Model',
       hintModel: 'Models are grouped by provider; picking one sets its provider too. Choose Auto to follow the main session.',
+      fieldSensitivity: 'Note sensitivity',
+      hintSensitivity: 'How willing the observer is to raise a note: Low reports only clear, serious issues; Medium keeps the default; High reports concrete plausible risks more readily.',
+      sensitivityLow: 'Low (fewer notes)',
+      sensitivityMedium: 'Medium (default)',
+      sensitivityHigh: 'High (more notes)',
       fieldDebug: 'Debug logging',
       hintDebug: 'Write diagnostics to debug.log in the plugin folder (no conversation text).',
     };
@@ -109,7 +121,7 @@ window.__ModuleLoader__.load({
 
     const CLIENT_DEFAULTS = {
       checkEvery: 3, maxChars: 8000, maxTokens: 1536, requestTimeoutMs: 60000,
-      provider: '', model: '', debug: false,
+      provider: '', model: '', sensitivity: 'medium', debug: false,
     };
     const CONFIG_FIELDS = [
       { key: 'checkEvery', kind: 'number', min: 1, max: 100, step: 1, labelKey: 'fieldCheckEvery', hintKey: 'hintCheckEvery' },
@@ -118,6 +130,11 @@ window.__ModuleLoader__.load({
       { key: 'requestTimeoutMs', kind: 'number', min: 1000, max: 600000, step: 1000, labelKey: 'fieldRequestTimeoutMs', hintKey: 'hintRequestTimeoutMs' },
       { key: 'provider', kind: 'stored', labelKey: 'fieldModel', hintKey: 'hintModel' },
       { key: 'model', kind: 'select', labelKey: 'fieldModel', hintKey: 'hintModel' },
+      { key: 'sensitivity', kind: 'choice', choices: [
+        { value: 'low', labelKey: 'sensitivityLow' },
+        { value: 'medium', labelKey: 'sensitivityMedium' },
+        { value: 'high', labelKey: 'sensitivityHigh' },
+      ], labelKey: 'fieldSensitivity', hintKey: 'hintSensitivity' },
       { key: 'debug', kind: 'boolean', labelKey: 'fieldDebug', hintKey: 'hintDebug' },
     ];
     const panelStyle = {
@@ -158,6 +175,9 @@ window.__ModuleLoader__.load({
           const n = Number(value);
           out[field.key] = value !== '' && value !== null && value !== undefined && Number.isFinite(n)
             ? Math.floor(n) : CLIENT_DEFAULTS[field.key];
+        } else if (field.kind === 'choice') {
+          const raw = typeof value === 'string' ? value.trim().toLowerCase() : '';
+          out[field.key] = field.choices.some((choice) => choice.value === raw) ? raw : CLIENT_DEFAULTS[field.key];
         } else out[field.key] = typeof value === 'string' ? value : CLIENT_DEFAULTS[field.key];
       }
       if (!out.provider || !out.model) { out.provider = ''; out.model = ''; }
@@ -183,6 +203,12 @@ window.__ModuleLoader__.load({
           const n = Number(raw);
           if (!Number.isSafeInteger(n) || n < field.min || n > field.max) return { ok: false, field };
           values[field.key] = n;
+          continue;
+        }
+        if (field.kind === 'choice') {
+          const raw = typeof draft[field.key] === 'string' ? draft[field.key].trim().toLowerCase() : '';
+          if (!field.choices.some((choice) => choice.value === raw)) return { ok: false, field };
+          values[field.key] = raw;
           continue;
         }
         const raw = typeof draft[field.key] === 'string' ? draft[field.key].trim() : '';
@@ -302,7 +328,10 @@ window.__ModuleLoader__.load({
         if (saving || !writable || !dirty) return;
         const checked = validateDraft(draft);
         if (!checked.ok) {
-          setNotice({ kind: 'error', text: `${t(checked.field.labelKey)}: ${t('invalidNumber')} (${checked.field.min}–${checked.field.max})` });
+          const message = checked.field.kind === 'choice'
+            ? t('invalidChoice')
+            : `${t('invalidNumber')} (${checked.field.min}–${checked.field.max})`;
+          setNotice({ kind: 'error', text: `${t(checked.field.labelKey)}: ${message}` });
           return;
         }
         setSaving(true);
@@ -353,6 +382,20 @@ window.__ModuleLoader__.load({
                 onChange: (event) => { const value = Boolean(event && event.target && event.target.checked); setDraft((prev) => ({ ...prev, [field.key]: value })); setNotice(null); },
               }),
               t(field.labelKey)),
+            h('div', { id: hintId, style: hintStyle }, t(field.hintKey)));
+        }
+        if (field.kind === 'choice') {
+          const value = typeof draft[field.key] === 'string' ? draft[field.key] : CLIENT_DEFAULTS[field.key];
+          return h('div', { key: field.key, style: fieldStyle },
+            h('label', { htmlFor: id, style: labelStyle }, t(field.labelKey)),
+            h('select', {
+              id, name: field.key, value, 'aria-describedby': hintId, disabled, style: inputStyle,
+              onChange: (event) => {
+                const next = event && event.target ? event.target.value : '';
+                setDraft((prev) => ({ ...prev, [field.key]: next }));
+                setNotice(null);
+              },
+            }, field.choices.map((choice) => h('option', { key: choice.value, value: choice.value }, t(choice.labelKey)))),
             h('div', { id: hintId, style: hintStyle }, t(field.hintKey)));
         }
         if (field.kind === 'select') {

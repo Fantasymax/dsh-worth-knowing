@@ -39,9 +39,20 @@ const SHARED_TAIL = [
   'Never translate or rename JSON keys or enum values.',
 ].join('\n');
 
+// "medium" intentionally has no directive: it preserves the original prompt exactly.
+const SENSITIVITY_DIRECTIVES = {
+  low: 'Sensitivity — low (quieter): raise the reporting bar above the default. Report only a clear, serious finding that the excerpt directly establishes. If the concern is merely possible, minor, or would only be a matter of confirmation, return the silence JSON.',
+  high: 'Sensitivity — high (more proactive): lower the reporting bar. Also report a concrete, plausible risk, gap, or tradeoff that the excerpt supports and that the user would likely want to inspect, even when it is not fully established. Name the specific observed action or omission, state uncertainty explicitly, and never invent facts or add generic cautions, style comments, or pure speculation. If nothing meets even this lower bar, return the silence JSON.',
+};
+
 const PROMPT_BODY = `${CORE}\n\n${SHARED_PROTOCOL}\n${SHARED_TAIL}`;
 
-export function buildObserverPrompt(language = '', hasHumanMessage = true) {
+export function normalizeSensitivity(value) {
+  const level = typeof value === 'string' ? value.trim().toLowerCase() : '';
+  return level === 'low' || level === 'high' ? level : 'medium';
+}
+
+export function buildObserverPrompt(language = '', hasHumanMessage = true, sensitivity = 'medium') {
   let directive;
   if (hasHumanMessage) {
     if (language === 'zh') {
@@ -58,5 +69,6 @@ export function buildObserverPrompt(language = '', hasHumanMessage = true) {
   } else {
     directive = 'Response language: no genuine human user message is present, so write the note in English. Keep JSON keys and enum values unchanged.';
   }
-  return `${PROMPT_BODY}\n\n${directive}`;
+  const extra = SENSITIVITY_DIRECTIVES[normalizeSensitivity(sensitivity)];
+  return `${PROMPT_BODY}\n\n${directive}${extra ? `\n\n${extra}` : ''}`;
 }
