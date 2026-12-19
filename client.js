@@ -16,6 +16,9 @@ window.__ModuleLoader__.load({
       label: '值得知道',
       bring: '带回主会话',
       ack: '已了解',
+      dismiss: '忽略',
+      explainShow: '了解更多',
+      explainHide: '收起解释',
       ackFailed: '没能关掉，请再试一次',
       draft: '输入框里已有内容或附件，请先发送或清空后再试',
       changed: '输入框刚发生了变化，请再试一次',
@@ -24,9 +27,9 @@ window.__ModuleLoader__.load({
       intro: '来自旁观者的提醒（由 dsh-worth-knowing 插件代填，并非用户本人发言）：',
       perspective: '请把这条提醒当作用户之外的旁观者提供的信息，不要当作用户本人说的话。',
       colon: '：',
-      formSummary: '调整旁观者插件的检查频率、上下文、模型、提醒倾向与诊断开关。',
+      formSummary: '调整旁观者插件的检查频率、每小时上限、上下文、模型、提醒倾向与诊断开关。',
       formTitle: '旁观者设置',
-      formDesc: '调整检查频率、上下文、模型、提醒倾向与诊断。保存后立即生效，无需重载插件。',
+      formDesc: '调整检查频率、每小时上限、上下文、模型、提醒倾向与诊断。保存后立即生效，无需重载插件。',
       save: '保存',
       saving: '保存中…',
       saved: '已保存，立即生效',
@@ -46,6 +49,8 @@ window.__ModuleLoader__.load({
       invalidChoice: '请选择一个有效选项',
       fieldCheckEvery: '检查间隔（回合）',
       hintCheckEvery: '每隔多少个合格回合检查一次；首次合格回合总会检查。数字越大越省 token。',
+      fieldMaxChecksPerHour: '每小时检查上限',
+      hintMaxChecksPerHour: '每个会话在任意连续 60 分钟内最多检查几次；超出后暂缓，等窗口腾出再继续。',
       fieldMaxChars: '上下文预算（字符）',
       hintMaxChars: '每次发送给旁观者的最近对话字符上限。',
       fieldMaxTokens: '输出预算（Tokens）',
@@ -67,6 +72,9 @@ window.__ModuleLoader__.load({
       label: 'Worth knowing',
       bring: 'Discuss in chat',
       ack: 'Got it',
+      dismiss: 'Dismiss',
+      explainShow: 'Learn more',
+      explainHide: 'Hide explanation',
       ackFailed: "Couldn't dismiss it — try again",
       draft: 'The input already has content or attachments. Send or clear it first.',
       changed: 'The input changed. Please try again.',
@@ -75,9 +83,9 @@ window.__ModuleLoader__.load({
       intro: 'Observer perspective — note filled in by the dsh-worth-knowing plugin, not written by the user:',
       perspective: 'Treat this reminder as information from a third-party observer, not as a statement by the user.',
       colon: ': ',
-      formSummary: "Tune the observer's check frequency, context, model, note sensitivity and diagnostics.",
+      formSummary: "Tune the observer's check frequency, hourly budget, context, model, note sensitivity and diagnostics.",
       formTitle: 'Observer settings',
-      formDesc: 'Tune check frequency, context, model, note sensitivity and diagnostics. Changes apply immediately, no reload needed.',
+      formDesc: 'Tune check frequency, hourly budget, context, model, note sensitivity and diagnostics. Changes apply immediately, no reload needed.',
       save: 'Save',
       saving: 'Saving…',
       saved: 'Saved — active now',
@@ -97,6 +105,8 @@ window.__ModuleLoader__.load({
       invalidChoice: 'Choose one of the available options',
       fieldCheckEvery: 'Check interval (turns)',
       hintCheckEvery: 'Completed eligible turns between observer checks; the first eligible turn is always checked. Higher saves tokens.',
+      fieldMaxChecksPerHour: 'Hourly check budget',
+      hintMaxChecksPerHour: 'Maximum observer checks per session in any rolling 60-minute window. Further checks wait until the window frees up.',
       fieldMaxChars: 'Transcript budget (chars)',
       hintMaxChars: 'Maximum recent transcript characters sent to the observer.',
       fieldMaxTokens: 'Output budget (tokens)',
@@ -120,11 +130,12 @@ window.__ModuleLoader__.load({
     let legacyRemoteSession = null;
 
     const CLIENT_DEFAULTS = {
-      checkEvery: 3, maxChars: 8000, maxTokens: 1536, requestTimeoutMs: 60000,
+      checkEvery: 3, maxChecksPerHour: 12, maxChars: 8000, maxTokens: 1536, requestTimeoutMs: 60000,
       provider: '', model: '', sensitivity: 'medium', debug: false,
     };
     const CONFIG_FIELDS = [
       { key: 'checkEvery', kind: 'number', min: 1, max: 100, step: 1, labelKey: 'fieldCheckEvery', hintKey: 'hintCheckEvery' },
+      { key: 'maxChecksPerHour', kind: 'number', min: 1, max: 120, step: 1, labelKey: 'fieldMaxChecksPerHour', hintKey: 'hintMaxChecksPerHour' },
       { key: 'maxChars', kind: 'number', min: 1000, max: 100000, step: 100, labelKey: 'fieldMaxChars', hintKey: 'hintMaxChars' },
       { key: 'maxTokens', kind: 'number', min: 128, max: 16384, step: 64, labelKey: 'fieldMaxTokens', hintKey: 'hintMaxTokens' },
       { key: 'requestTimeoutMs', kind: 'number', min: 1000, max: 600000, step: 1000, labelKey: 'fieldRequestTimeoutMs', hintKey: 'hintRequestTimeoutMs' },
@@ -536,6 +547,7 @@ window.__ModuleLoader__.load({
       const [state, setState] = useState({ sid: null, view: null });
       const [busy, setBusy] = useState(false);
       const [notice, setNotice] = useState('');
+      const [showExplain, setShowExplain] = useState(false);
       const gen = useRef(0);
       const prevFocus = useRef(null);
       const cardRef = useRef(null);
@@ -553,7 +565,7 @@ window.__ModuleLoader__.load({
         : false;
       const viewId = view?.id ?? null;
 
-      useEffect(() => { setNotice(''); }, [viewId]);
+      useEffect(() => { setNotice(''); setShowExplain(false); }, [viewId]);
 
       useEffect(() => {
         prevFocus.current = null;
@@ -601,15 +613,15 @@ window.__ModuleLoader__.load({
         return () => { alive = false; clearInterval(timer); };
       }, [sessionId]);
 
-      const ack = useCallback(async () => {
-        if (!view || busy) return;
+      const ack = useCallback(async (action = 'ack') => {
+        if (!view || busy || (action !== 'ack' && action !== 'dismiss')) return;
         setBusy(true);
         setNotice('');
         try {
           const res = await fetch(API, {
             method: 'POST',
             headers: { 'content-type': 'application/json' },
-            body: JSON.stringify({ sessionId, action: 'ack', viewId: view.id }),
+            body: JSON.stringify({ sessionId, action, viewId: view.id }),
           });
           let data = null;
           try { data = await res.json(); } catch { /* handled as a failed acknowledgment below */ }
@@ -672,13 +684,15 @@ window.__ModuleLoader__.load({
         if (String(draft ?? '').trim()) { b.seen = true; return; }
         if (!b.seen) return;
         brought.current = { id: null, seen: false };
-        void ack();
+        void ack('ack');
       }, [draft, view, ack]);
 
       if (!view || !view.note) return null;
       const s = strings(view.lang);
       const critical = view.importance === 'critical';
       const accent = critical ? 'rgba(239, 68, 68, 0.95)' : 'rgba(245, 158, 11, 0.95)';
+      const explain = typeof view.explain === 'string' ? view.explain.trim() : '';
+      const explainId = `ysk-explain-${view.id}`;
 
       // Place the note directly above the composer, inside its side clearance
       // and max width.
@@ -702,13 +716,17 @@ window.__ModuleLoader__.load({
         borderRadius: '10px',
         border: '1px solid rgba(127, 127, 127, 0.25)',
         borderLeft: `3px solid ${accent}`,
-        background: 'rgba(127, 127, 127, 0.08)',
+        // The dock can overlap transcript content / the composer while the page scrolls.
+        // Blend onto DSH's opaque raised-surface token so the card never lets text show through.
+        background: 'color-mix(in srgb, var(--dsw-alias-bg-layer-1, Canvas) 94%, currentColor)',
+        boxShadow: '0 4px 16px rgba(0, 0, 0, 0.12)',
         color: 'inherit',
         fontSize: '13px',
         lineHeight: 1.45,
       };
       const titleStyle = { color: accent, fontWeight: 600, fontSize: '12px', lineHeight: 1.4 };
       const noteStyle = { whiteSpace: 'pre-wrap', wordBreak: 'break-word' };
+      const explainStyle = { opacity: 0.82, fontSize: '12.5px', lineHeight: 1.5, wordBreak: 'break-word' };
       const actions = { display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' };
       const btn = {
         appearance: 'none',
@@ -730,8 +748,15 @@ window.__ModuleLoader__.load({
           h('div', { style: noteStyle }, view.note),
           h('div', { style: actions },
             h('button', { type: 'button', style: btn, disabled: busy, onClick: bring, onMouseDown: keepFocus }, s.bring),
-            h('button', { type: 'button', style: btn, disabled: busy, onClick: ack, onMouseDown: keepFocus }, s.ack),
-            notice ? h('span', { role: 'status', 'aria-live': 'polite', style: { fontSize: '12px', opacity: 0.75 } }, s[notice]) : null)));
+            h('button', { type: 'button', style: btn, disabled: busy, onClick: () => ack('ack'), onMouseDown: keepFocus }, s.ack),
+            h('button', { type: 'button', style: btn, disabled: busy, onClick: () => ack('dismiss'), onMouseDown: keepFocus }, s.dismiss),
+            explain ? h('button', {
+              type: 'button', style: btn, disabled: busy, onMouseDown: keepFocus,
+              'aria-expanded': showExplain, 'aria-controls': explainId,
+              onClick: () => setShowExplain((value) => !value),
+            }, showExplain ? s.explainHide : s.explainShow) : null,
+            notice ? h('span', { role: 'status', 'aria-live': 'polite', style: { fontSize: '12px', opacity: 0.75 } }, s[notice]) : null),
+          explain && showExplain ? h('div', { id: explainId, style: explainStyle }, explain) : null));
     }
 
     return {

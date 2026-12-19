@@ -34,6 +34,7 @@ const SHARED_PROTOCOL = [
 
 const SHARED_TAIL = [
   'Optional: "action" — one concise repair instruction for the coding agent, only when a concrete repair exists; a file path or line only when that exact path/line appears in the excerpt.',
+  'Optional: "explain" — at most 90 words of plain-language background that helps the user understand why the finding matters (the concept, mechanism, or tradeoff), only when it adds useful understanding beyond "note". Use the same language as "note". Do not repeat the note, add facts absent from the excerpt, or introduce a second finding.',
   'Optional: "source": {"path": "relative/path", "line": 123} only for one exact file path shown verbatim in the excerpt; line only when the excerpt literally shows path:line or path#Lline. Never invent or normalize a path; a table, column, command, or bare identifier is not a file path, so omit source unless an actual file path appears.',
   'For "consequence" or "tradeoff" you must also add "because": a single-line quotation of at most 240 characters copied verbatim from the excerpt that states the observed action or evidence; otherwise the kind is treated as unclassified. Do not quote a line saying the risk did not occur. Other kinds must not invent a because.',
   'Never translate or rename JSON keys or enum values.',

@@ -9,6 +9,7 @@ import { buildObserverPrompt, normalizeSensitivity } from './prompt.mjs';
 
 export const DEFAULTS = {
   checkEvery: 3,               // completed turns between observer calls (first eligible turn is always checked)
+  maxChecksPerHour: 12,        // rolling 60-minute observer budget per session
   maxChars: 8000,              // maximum characters of transcript sent to the observer
   maxTokens: 1536,             // observer output budget; enough for reasoning models to finish JSON
   requestTimeoutMs: 60000,
@@ -22,6 +23,7 @@ export const DEFAULTS = {
 // Non-volatile fields would require a plugin reload and are hidden from the form.
 export const Config = z.object({
   checkEvery: z.number().min(1).max(100).step(1).default(DEFAULTS.checkEvery).volatile(),
+  maxChecksPerHour: z.number().min(1).max(120).step(1).default(DEFAULTS.maxChecksPerHour).volatile(),
   maxChars: z.number().min(1000).max(100000).step(100).default(DEFAULTS.maxChars).volatile(),
   maxTokens: z.number().min(128).max(16384).step(64).default(DEFAULTS.maxTokens).volatile(),
   requestTimeoutMs: z.number().min(1000).max(600000).step(1000).default(DEFAULTS.requestTimeoutMs).volatile(),
@@ -183,6 +185,10 @@ export function parseObserverResult(raw, excerpt = '') {
     const action = payload.action.trim();
     if (action) verdict.action = action.slice(0, 600);
   }
+  if (hasOwn(payload, 'explain') && typeof payload.explain === 'string' && !UNSAFE_CONTROLS.test(payload.explain)) {
+    const explain = payload.explain.trim().replace(/\s+/g, ' ');
+    if (explain) verdict.explain = explain.slice(0, 1200);
+  }
   if (hasOwn(payload, 'source')) {
     const item = payload.source;
     if (isPlainObject(item) && typeof item.path === 'string' && !UNSAFE_CONTROLS.test(item.path)) {
@@ -268,6 +274,15 @@ export function apply(ctx, rawConfig = {}) {
   const readSensitivity = () => normalizeSensitivity(readRaw('sensitivity'));
   const readDebug = () => readRaw('debug') === true;
   const sessions = new Map();
+  // Exact notes the user explicitly marked as known. Shared within this run so
+  // another session does not repeat a topic the user already understood.
+  const knownTopics = new Set();
+  const rememberKnown = (key) => {
+    if (!key) return;
+    knownTopics.delete(key);
+    knownTopics.add(key);
+    if (knownTopics.size > 200) knownTopics.delete(knownTopics.values().next().value);
+  };
   const controllers = new Set();
   let disposed = false;
   const debugLog = (line) => {
@@ -282,9 +297,10 @@ export function apply(ctx, rawConfig = {}) {
       s = {
         view: null, busy: false, model: null, lang: '', hasHuman: false,
         transcript: [], size: 0, turn: null, lastEndedTurn: null, lastCheckTurn: null,
+        checkTimes: [],
         offered: new Set(), callNames: new Map(),
         controllers: new Set(),
-        stats: { checks: 0, notes: 0, silent: 0, duplicates: 0, invalid: 0, errors: 0, retries: 0 },
+        stats: { checks: 0, notes: 0, silent: 0, duplicates: 0, invalid: 0, errors: 0, retries: 0, budgetSkipped: 0 },
         turnStats: { turn: null, assistantChars: 0, toolActions: 0 },
       };
       sessions.set(id, s);
@@ -445,7 +461,7 @@ export function apply(ctx, rawConfig = {}) {
             } else {
               const proposal = parsed.verdict;
               const key = normalizeLine(proposal.note);
-              if (!key || s.offered.has(key)) {
+              if (!key || s.offered.has(key) || knownTopics.has(key)) {
                 s.stats.duplicates += 1;
                 outcome = 'duplicate';
                 finished = true;
@@ -503,7 +519,16 @@ export function apply(ctx, rawConfig = {}) {
     const checkEvery = readInt('checkEvery', 1);
     if (!provider || !model) return;
     if (s.lastCheckTurn !== null && turn - s.lastCheckTurn < checkEvery) return;
+    const maxChecksPerHour = readInt('maxChecksPerHour', 1);
+    const now = Date.now();
+    while (s.checkTimes.length > 0 && now - s.checkTimes[0] >= 3600000) s.checkTimes.shift();
+    if (s.checkTimes.length >= maxChecksPerHour) {
+      s.stats.budgetSkipped += 1;
+      debugLog(`check skipped reason=hour_budget turn=${turn} budget=${maxChecksPerHour}`);
+      return;
+    }
     s.lastCheckTurn = turn;
+    s.checkTimes.push(now);
     s.stats.checks += 1;
     s.busy = true;
     debugLog(`check schedule turn=${turn} provider=${provider} model=${model}`);
@@ -644,17 +669,18 @@ export function apply(ctx, rawConfig = {}) {
       if (!isPlainObject(body)) return reply({ error: 'bad_request' }, 400);
       const sessionId = typeof body.sessionId === 'string' && body.sessionId.length > 0 && body.sessionId.length <= 200 ? body.sessionId : null;
       if (!sessionId) return reply({ error: 'bad_request' }, 400);
-      if (body.action !== undefined && body.action !== 'ack' && body.action !== 'status') {
+      if (body.action !== undefined && body.action !== 'ack' && body.action !== 'dismiss' && body.action !== 'status') {
         return reply({ error: 'unknown_action' }, 400);
       }
-      if (body.action === 'ack' && (typeof body.viewId !== 'string' || body.viewId.length === 0)) {
+      if ((body.action === 'ack' || body.action === 'dismiss') && (typeof body.viewId !== 'string' || body.viewId.length === 0)) {
         return reply({ error: 'bad_request' }, 400);
       }
       const s = sessions.get(sessionId);
       if (!s) return reply({ view: null });
-      if (body.action === 'ack') {
+      if (body.action === 'ack' || body.action === 'dismiss') {
         if (!s.view) return reply({ view: null });
         if (s.view.id !== body.viewId) return reply({ error: 'view_changed', view: s.view }, 409);
+        if (body.action === 'ack') rememberKnown(normalizeLine(s.view.note));
         s.view = null;
         return reply({ view: null });
       }
