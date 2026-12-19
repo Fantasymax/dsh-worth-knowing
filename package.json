@@ -1,6 +1,6 @@
 {
   "name": "dsh-worth-knowing",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "license": "MIT",
   "type": "module",
   "description": "Quiet side observer that adds a short note above the DSH composer when something is worth knowing.",
@@ -22,6 +22,7 @@
     "docs/screenshots",
     "README.md",
     "README.zh-CN.md",
+    "CHANGELOG.md",
     "LICENSE"
   ],
   "engines": {
